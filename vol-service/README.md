@@ -1,167 +1,112 @@
-# vol-service
- 
-Microservice de réservation de vol du projet tour-operateur (voir le README à la racine pour l'architecture globale).
- 
-## 1. Présentation
- 
-| | |
+﻿# Microservice de réservation d'avion
+
+Ce service permet de créer, lister, afficher, modifier et supprimer des réservations de vol. Il utilise Java 21, Quarkus et PostgreSQL, comme le reste du projet. Il n'y a pas de front.
+
+## Les données
+
+Une seule table : `reservation_vol`, dans la base `vol_db`.
+
+| Champ | Rôle |
 |---|---|
-| Port | 8082 |
-| Base de données | `vol_db` |
-| Table | `reservation_vol` |
-| Séquence | `vol_seq` (démarre à 100) |
-| Entité | `ReservationVol` |
-| Attributs métier | `numeroVol`, `nombreSieges` |
-| Chemin de base | `/vol` |
-| Référence publique | `VOL-100`, `VOL-101`, ... |
-| Package racine | `tn.enit.touroperateur.vol` |
- 
-## 2. Organisation en couches
- 
-```
-src/main/java/tn/enit/touroperateur/vol/
-├── entity/        ReservationVol
-├── repository/    ReservationVolRepository
-├── service/       ReservationVolService
-└── resource/      ReservationVolResource
-src/test/java/tn/enit/touroperateur/vol/
-               ReservationVolResourceTest
-```
- 
-Parcours d'une requête : `resource` puis `service` puis `repository` puis PostgreSQL. Chaque couche n'appelle que celle située juste en dessous.
- 
-### 2.1 Couche d'accès aux données (packages entity et repository)
- 
-Rôle : c'est la seule couche qui connaît la base de données.
- 
-Elle représente : la donnée persistante du service, telle qu'elle est stockée, et les moyens de la lire et de l'écrire.
- 
-À mettre dans `entity` :
-- la classe qui correspond à la table `reservation_vol` ;
-- la clé primaire technique, générée par la séquence ;
-- la référence publique, unique ;
-- les attributs `numeroVol` et `nombreSieges` ;
-- les contraintes de validation sur ces attributs (numéro de vol non vide, nombre de sièges supérieur ou égal à 1).
-À mettre dans `repository` :
-- la classe qui exécute les lectures et écritures (elle s'appuie sur Panache) ;
-- les requêtes propres à l'entité, par exemple la recherche par référence ou la liste triée.
-À ne pas y mettre : règles métier, gestion des transactions, annotations REST, codes HTTP.
- 
-Attention : ne redéfinissez pas, avec la même signature, une méthode déjà fournie par Panache (`listAll`, `findById`, `persist`, `delete`...). La méthode s'appellerait elle-même et provoquerait une `StackOverflowError`. Donnez un nom différent aux méthodes personnalisées.
- 
-### 2.2 Couche métier (package service)
- 
-Rôle : appliquer les règles du service et coordonner les opérations.
- 
-Elle représente : la logique du domaine, indépendante du protocole HTTP et du détail du stockage.
- 
-À y mettre :
-- les opérations lister, trouver, créer, modifier, supprimer ;
-- la génération de la référence publique à la création (préfixe `VOL-` suivi du numéro de séquence) ;
-- la garantie que l'identifiant technique n'est jamais imposé par le client ;
-- la protection de la référence contre toute modification ;
-- la gestion des transactions sur toutes les opérations d'écriture ;
-- la levée d'une erreur lorsqu'une réservation est introuvable.
-À ne pas y mettre : requêtes SQL, annotations de chemins et de méthodes HTTP, construction de réponses HTTP.
- 
-### 2.3 Couche présentation (package resource)
- 
-Rôle : exposer l'API REST.
- 
-Elle représente : le contrat visible par les clients du service.
- 
-À y mettre :
-- la déclaration du chemin `/vol` et des endpoints ;
-- les types de médias (JSON en entrée et en sortie) ;
-- le déclenchement de la validation des corps de requête ;
-- le choix des codes de retour (200, 201, 204, 400, 404) ;
-- l'en-tête `Location` renvoyé à la création.
-À ne pas y mettre : règles métier, accès direct au repository.
- 
-### 2.4 Tests
- 
-Les tests d'intégration appellent l'API réelle avec REST Assured. Ils vérifient le cycle complet (création, lecture, modification, suppression), le rejet d'une requête invalide (400) et la réponse pour une référence inconnue (404). Ils utilisent la base du conteneur Docker, qui doit donc être démarrée.
- 
-## 3. API REST
- 
-| Opération | Méthode | URL | Succès | Erreurs |
-|---|---|---|---|---|
-| Lister | GET | /vol | 200 | |
-| Afficher | GET | /vol/{reference} | 200 | 404 |
-| Créer | POST | /vol | 201 avec Location | 400 |
-| Modifier | PUT | /vol/{reference} | 200 | 400, 404 |
-| Supprimer | DELETE | /vol/{reference} | 204 | 404 |
- 
-Exemple de corps JSON : `{"numeroVol": "TU123", "nombreSieges": 150}`
- 
-Exemple de réponse à la création : `{"reference": "VOL-100", "numeroVol": "TU123", "nombreSieges": 150}`
- 
-## 4. Exécution du microservice
- 
-Prérequis : JDK 21, Maven 3.9 ou plus, Docker Desktop.
- 
-1. Démarrer PostgreSQL depuis la racine du projet :
+| `id` | Identifiant technique généré par la séquence `vol_seq`, à partir de 100. Caché dans le JSON. |
+| `reference` | Référence générée par le service : `VOL-100`, `VOL-101`, etc. Le client ne peut pas la choisir ni la modifier. |
+| `numeroVol` | Numéro de vol obligatoire, non vide, de 255 caractères maximum. Exemple : `TU123`. |
+| `nombreSieges` | Nombre de sièges réservés, obligatoire et supérieur ou égal à 1. |
+
+Chaque ligne représente une réservation. Plusieurs réservations peuvent avoir le même numéro de vol. Le service ne gère pas la capacité totale d'un avion.
+
+## Les quatre classes à comprendre
+
+Les classes sont dans `src/main/java/tn/enit/touroperateur/vol/`.
+
+| Fichier | Explication simple |
+|---|---|
+| `entity/ReservationVol.java` | Représente une ligne de la table et les contraintes sur les champs. Les getters lisent les valeurs ; les setters les modifient. |
+| `repository/ReservationVolRepository.java` | Accède à PostgreSQL. Panache fournit déjà `persist`, `listAll` et `delete`. On ajoute seulement la recherche par référence. |
+| `service/ReservationVolService.java` | Effectue les opérations et génère la référence. Renvoie une erreur si la réservation est introuvable. |
+| `resource/ReservationVolResource.java` | Reçoit les requêtes HTTP, valide le JSON et appelle le service. |
+
+Parcours d'une requête : **Resource → Service → Repository → PostgreSQL**.
+
+Les annotations principales :
+
+- `@Entity` et `@Table` : associent la classe à une table.
+- `@Id`, `@GeneratedValue` et `@SequenceGenerator` : génèrent l'identifiant interne.
+- `@ApplicationScoped` et `@Inject` : permettent à Quarkus de créer et fournir les objets nécessaires.
+- `@Transactional` : encadre une écriture en base. Lors d'une modification, Hibernate enregistre les changements à la fin de la transaction.
+- `@Path`, `@GET`, `@POST`, `@PUT`, `@DELETE` : définissent les routes HTTP.
+- `@Valid` : vérifie les contraintes des champs avant d'appeler le service. `@NotNull` sur le paramètre refuse également un corps JSON `null`.
+- `@JsonIgnore` : cache l'identifiant interne. `@JsonProperty(READ_ONLY)` réserve la référence à la lecture dans le JSON.
+
+## Démarrer
+
+Prérequis : JDK 21, Maven 3.9 ou plus et Docker Desktop démarré.
+
+Depuis la racine `tour-operateur` :
+
 ```powershell
-cd tour-operateur
 docker compose up -d
-docker ps
-```
-   Le conteneur `tour-operateur-postgres` doit apparaître.
- 
-2. Vérifier que la propriété `quarkus.platform.version` du `pom.xml` parent est renseignée (valeur `3.29.4`).
-3. Lancer le service en mode développement (rechargement à chaud) :
-```powershell
 cd vol-service
 mvn quarkus:dev
 ```
- 
-4. Tester l'API : `http://localhost:8082/q/swagger-ui`
-5. Lancer les tests : `mvn test`, ou taper `r` dans la console de `quarkus:dev`.
-6. Arrêter : `Ctrl+C` pour le service, `docker compose stop` pour la base.
-## 5. Base de données
- 
-Paramètres de connexion :
- 
-| | |
-|---|---|
-| Hôte | localhost |
-| Port | 5432 |
-| Utilisateur | user |
-| Mot de passe | azerty |
-| Base | vol_db |
-| URL JDBC | `jdbc:postgresql://localhost:5432/vol_db` |
- 
-La table `reservation_vol` et la séquence `vol_seq` sont créées automatiquement par Hibernate au premier démarrage du service.
- 
-### 5.1 Consulter le contenu avec VS Code
- 
-1. Installer l'extension Database Client (JDBC) depuis l'onglet Extensions. PostgreSQL est pris en charge directement. Si vous utilisez l'extension compagnon Database Client JDBC, les paramètres ci-dessus sont identiques et l'URL JDBC est celle indiquée dans le tableau.
-2. Ouvrir le panneau de l'extension (icône de base de données dans la barre latérale) et créer une nouvelle connexion.
-3. Choisir le type PostgreSQL et renseigner : hôte `localhost`, port `5432`, utilisateur `user`, mot de passe `azerty`.
-4. Valider avec Connect (ou Save).
 
- 
-Les libellés exacts des boutons peuvent varier selon la version de l'extension. Après chaque appel POST, PUT ou DELETE depuis Swagger, rafraîchir la table pour voir le résultat.
- 
+Le service écoute sur `http://localhost:8082`.
 
- 
-### 5.3 Réinitialiser les données
- 
-```powershell
-docker compose down -v
-docker compose up -d
-```
- 
-Cette commande supprime les données de toutes les bases du conteneur.
- 
-## 6. Dépannage
- 
-| Symptôme | Cause probable | Action |
+Ouvrir **http://localhost:8082/q/swagger-ui** pour tester les routes. Déplier une opération, cliquer sur « Try it out », renseigner les champs puis cliquer sur « Execute ».
+
+La configuration est dans `src/main/resources/application.properties` : base `vol_db`, utilisateur `user`, mot de passe `azerty`, URL `jdbc:postgresql://localhost:5432/vol_db`. Hibernate crée la table et la séquence au démarrage.
+
+Si `vol_db` manque sur une installation existante, se connecter à PostgreSQL avec un client et exécuter `CREATE DATABASE vol_db;` uniquement si cette base n'existe pas encore.
+
+## Tester les opérations
+
+| Action | Méthode et URL | Résultat attendu |
 |---|---|---|
-| La base `vol_db` n'existe pas | Le volume existait avant la création du script d'initialisation | `docker compose down -v` puis `docker compose up -d` |
-| Connexion refusée sur le port 5432 | Conteneur arrêté, ou PostgreSQL local en conflit | `docker ps`, arrêter le PostgreSQL local ou changer le mapping de port |
-| Maven ne trouve pas `quarkus-bom` | Version Quarkus absente ou erronée dans le POM parent | Renseigner `3.29.4` dans `quarkus.platform.version` |
-| Échec au démarrage après modification de l'entité | Le schéma existant ne correspond plus (colonne non nulle ajoutée, type de clé changé) | Réinitialiser les données (5.3) |
-| Erreur « GET /vol is declared by » | Deux méthodes pour la même méthode HTTP et le même chemin | Garder une seule méthode par couple méthode et chemin |
-| `StackOverflowError` dans le repository | Méthode redéfinie avec la même signature qu'une méthode Panache | Renommer la méthode |
- 
+| Créer | `POST /vol` | `201`, réservation créée et en-tête `Location` pour la retrouver |
+| Lister | `GET /vol` | `200`, liste des réservations triée par identifiant |
+| Afficher | `GET /vol/{reference}` | `200`, ou `404` si la référence n'existe pas |
+| Modifier | `PUT /vol/{reference}` | `200`, ou `404` si la référence n'existe pas |
+| Supprimer | `DELETE /vol/{reference}` | `204` sans corps, ou `404` si la référence n'existe pas |
+
+Exemple de JSON à envoyer avec `POST /vol` :
+
+```json
+{
+  "numeroVol": "TU123",
+  "nombreSieges": 2
+}
+```
+
+Exemple de réponse sur une base neuve :
+
+```json
+{
+  "reference": "VOL-100",
+  "numeroVol": "TU123",
+  "nombreSieges": 2
+}
+```
+
+Utiliser la référence réellement renvoyée pour les autres opérations. Les numéros de séquence peuvent avoir des trous.
+
+Pour modifier, envoyer par exemple `{"numeroVol":"TU456","nombreSieges":3}` avec `PUT /vol/VOL-100`. Le `PUT` remplace les deux champs métier : ils sont tous les deux obligatoires.
+
+Pour montrer la validation, essayer `{"numeroVol":"","nombreSieges":0}` : le service répond **400**. Une référence comme `VOL-INCONNUE` donne **404** avec GET, PUT (avec un corps valide) ou DELETE.
+
+## Tests automatiques
+
+Avec PostgreSQL démarré, depuis `vol-service` :
+
+```powershell
+mvn test
+```
+
+Ou depuis la racine : `mvn -pl vol-service -am test`. Cette commande cible uniquement le module avion et son parent.
+
+`ReservationVolResourceTest` vérifie le cycle complet, l'enregistrement des modifications, la référence automatique, le lien `Location`, les entrées invalides et les références inconnues. Les tests utilisent la base configurée et suppriment seulement les réservations qu'ils ont créées.
+
+## Exemple d'explication à l'oral
+
+« J'ai réalisé le microservice de réservation d'avion. Il possède une table contenant le numéro du vol et le nombre de sièges réservés, avec un identifiant interne et une référence générée automatiquement. La Resource reçoit la requête REST et valide les données. Elle appelle le Service, qui effectue l'opération en utilisant le Repository pour accéder à PostgreSQL. J'ai utilisé Panache pour éviter d'écrire les requêtes SQL courantes. Les écritures sont transactionnelles. Je peux montrer les cinq opérations dans Swagger, puis les erreurs 400 et 404. »
+
+Documentation de référence : [Panache](https://quarkus.io/guides/hibernate-orm-panache/) et [validation](https://quarkus.io/guides/validation/).
