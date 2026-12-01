@@ -2,9 +2,11 @@ package tn.enit.touroperateur.hotel.resource;
 
 import java.net.URI;
 import java.util.List;
-
+import jakarta.ws.rs.DefaultValue;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -13,6 +15,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -36,9 +39,11 @@ public class ReservationHotelResource {
 
     @GET 
     @Path("/list")
-    public List<ReservationHotel> listAllHotels() {
-        return service.listAll();
-    }
+    public List<ReservationHotel> listAllHotels(
+        @QueryParam("page") @DefaultValue("0") @Min(0) int page,
+        @QueryParam("size") @DefaultValue("5") @Min(1) @Max(100) int size) {
+    return service.listAll(page, size);
+} 
 
     @POST
     @Path("create")

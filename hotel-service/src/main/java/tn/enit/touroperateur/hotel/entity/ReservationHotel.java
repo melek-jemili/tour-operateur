@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 
@@ -27,12 +26,13 @@ public class ReservationHotel {
     @Column(unique = true)  
     private String reference;
 
-    @NotBlank(message = "Hotel name required")
-    private String nomHotel;
 
     @NotNull(message = "Room type required")
     @Enumerated(EnumType.STRING)
     private TypeChambre chambre;
+
+    @Min(value = 1, message = "capacity must be a positive integer")
+    private int capacity;
 
     @Min(value = 1, message = "Number of rooms must be a positive integer")
     private int nombreChambres;
@@ -45,11 +45,12 @@ public class ReservationHotel {
     public String getReference() { return reference; }
     public void setReference(String reference) { this.reference = reference; }
 
-    public String getNomHotel() { return nomHotel; }
-    public void setNomHotel(String nomHotel) { this.nomHotel = nomHotel; }
+    public int getCapacity() { return capacity; }
+    
+    public void setCapacity(int capacity) { this.capacity = capacity; }
 
-    public Integer getNombreChambres() { return nombreChambres; }
-    public void setNombreChambres(Integer nombreChambres) { this.nombreChambres = nombreChambres; }
+    public int getNombreChambres() { return nombreChambres; }
+    public void setNombreChambres(int nombreChambres) { this.nombreChambres = nombreChambres; }
 
     public TypeChambre getTypeChambre() { return chambre; }
     public void setTypeChambre(TypeChambre typeChambre) { this.chambre = typeChambre; }

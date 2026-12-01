@@ -1,7 +1,7 @@
 package tn.enit.touroperateur.hotel.service;
 
 import java.util.List;
-
+import io.quarkus.panache.common.Page;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -28,8 +28,8 @@ public class ReservationHotelService {
     }
 
     @Transactional 
-    public List<ReservationHotel> listAll() {
-        return repository.listAll();
+    public List<ReservationHotel> listAll(int page, int size) {
+    return repository.findAll().page(Page.of(page, size)).list();
     }
 
     @Transactional
@@ -43,7 +43,7 @@ public class ReservationHotelService {
     @Transactional
     public ReservationHotel update(String reference, ReservationHotel donnees) {
         ReservationHotel existante = find(reference);
-        existante.setNomHotel(donnees.getNomHotel());
+        existante.setCapacity(donnees.getCapacity());
         existante.setNombreChambres(donnees.getNombreChambres());
         return existante;
     }
