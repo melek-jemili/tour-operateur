@@ -40,9 +40,12 @@ La base est distincte de celle du service hôtel : les deux services peuvent tou
  
 | N° | Couche | Défaut introduit | Comportement observé ici | Comportement attendu (hotel-service) | Test qui le révèle |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+| 1 | Présentation (`resource`) | La création renvoie `200 OK` sans en-tête `Location` au lieu de `201 Created` | `POST /hotel` répond 200, aucun en-tête `Location` | `POST /hotel` répond 201 avec `Location` | `creationRetourne201EtEnteteLocation` |
+| 2 | Accès aux données (`entity`) | Aucune contrainte de validation sur `nomHotel`, `nombreChambres` et `typeChambre` | Un corps incomplet (`nomHotel` absent, 0 chambre) est accepté et persisté | Le corps est rejeté avec 400 | `requeteInvalideRetourne400` |
+| 3 | Métier (`service`) | `find` renvoie `null` au lieu de lever une erreur quand la référence est inconnue | `GET /hotel/HOTEL-999999` répond 204 ; `DELETE` d'une référence inconnue provoque une erreur 500 | Une référence inconnue répond 404 | `referenceInconnueRetourne404`, `suppressionReferenceInconnueRetourne404` |
+| 4 | Métier (`service`) | La modification écrase par `null` les champs omis par le client | Un `PUT` partiel met `nomHotel` et `typeChambre` à `null` | Les champs omis sont conservés | `modificationPartielleNeDetruitPasLesChamps` |
+
+Les tests encodent le comportement attendu du contrat (celui de `hotel-service`). Les tests cités dans le tableau échouent ici : leur échec est la preuve du défaut correspondant. Les autres tests (référence générée, liste, affichage, type de chambre inconnu, modification complète, suppression) passent sur ce service.
  
 ## 4. Organisation en couches
  
