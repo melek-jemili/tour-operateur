@@ -16,7 +16,7 @@ import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "hotel_db")
-public class ReservationHotel {
+public class Hotel {
 
     @Id 
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "hotel_id_generator")
