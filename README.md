@@ -1,6 +1,10 @@
 # tour-operateur
  
-Projet d'entraînement à l'écriture de web services REST en architecture microservices, avec Java et Quarkus. Il comporte quatre microservices indépendants, chacun avec sa propre table, exposant une API REST de création, modification, affichage et suppression. Il n'y a pas de front : les API sont testées avec Swagger UI.
+## Groupe:
+hotel-service : melek jemili
+vol-service: malek ghanmi
+paiement-service: maher ben aicha
+hotel-service-defaillant: beylassen jendoubi
  
 ## 1. Stack technique
  
