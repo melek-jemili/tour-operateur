@@ -1,5 +1,6 @@
 package tn.enit.touroperateur.hotel.repository;
 
+import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import tn.enit.touroperateur.hotel.entity.ReservationHotel;
@@ -13,7 +14,8 @@ public class ReservationHotelRepository implements PanacheRepository<Reservation
         return find("reference", reference).firstResult();
     }
 
-    public List<ReservationHotel> listAll() {
-        return listAll(Sort.by("reference"));
+    public PanacheQuery<ReservationHotel> findAllSorted() {
+        return findAll(Sort.by("hotel_id"));
     }
+
 }

@@ -20,7 +20,8 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
-import tn.enit.touroperateur.hotel.entity.ReservationHotel;
+import tn.enit.touroperateur.hotel.DTO.ReservationHotelResponse;
+import tn.enit.touroperateur.hotel.DTO.ReservationHotelRequest;
 import tn.enit.touroperateur.hotel.service.ReservationHotelService;
 
 @Path("/hotel")
@@ -33,13 +34,13 @@ public class ReservationHotelResource {
 
     @GET
     @Path("list/{reference}")
-    public ReservationHotel afficher(@PathParam("reference") String reference) {
+    public ReservationHotelResponse afficher(@PathParam("reference") String reference) {
         return service.find(reference);
     }
 
     @GET 
     @Path("/list")
-    public List<ReservationHotel> listAllHotels(
+    public List<ReservationHotelResponse> listAllHotels(
         @QueryParam("page") @DefaultValue("0") @Min(0) int page,
         @QueryParam("size") @DefaultValue("5") @Min(1) @Max(100) int size) {
     return service.listAll(page, size);
@@ -47,16 +48,16 @@ public class ReservationHotelResource {
 
     @POST
     @Path("create")
-    public Response creer(@Valid ReservationHotel reservation, @Context UriInfo uriInfo) {
-        ReservationHotel creee = service.create(reservation);
-        URI location = uriInfo.getAbsolutePathBuilder().path(creee.getReference()).build();
-        return Response.created(location).entity(creee).build();
+    public Response creer(@Valid ReservationHotelRequest reservation, @Context UriInfo uriInfo) {
+        ReservationHotelResponse created = service.create(reservation);
+        URI location = uriInfo.getAbsolutePathBuilder().path(created.reference()).build();
+        return Response.created(location).entity(created).build();
     }
 
     @PUT
     @Path("update/{reference}")
-    public ReservationHotel modifier(@PathParam("reference") String reference,
-                                     @Valid ReservationHotel reservation) {
+    public ReservationHotelResponse modifier(@PathParam("reference") String reference,
+                                     @Valid ReservationHotelRequest reservation) {
         return service.update(reference, reservation);
     }
 
