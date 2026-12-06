@@ -1,5 +1,7 @@
 package tn.enit.touroperateur.vol.entity;
 
+import java.time.LocalDate;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
@@ -39,6 +41,10 @@ public class ReservationVol {
     @Min(value = 1, message = "Le nombre de sieges doit etre au moins egal a 1")
     private Integer nombreSieges;
 
+    // Date du vol sans heure. Les anciennes reservations peuvent rester sans date.
+    @Column(name = "date_vol")
+    private LocalDate dateVol;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -50,4 +56,7 @@ public class ReservationVol {
 
     public Integer getNombreSieges() { return nombreSieges; }
     public void setNombreSieges(Integer nombreSieges) { this.nombreSieges = nombreSieges; }
+
+    public LocalDate getDateVol() { return dateVol; }
+    public void setDateVol(LocalDate dateVol) { this.dateVol = dateVol; }
 }

@@ -28,7 +28,7 @@ public class ReservationVolResource {
 
     @Inject
     ReservationVolService service;
-
+    
     @GET
     public List<ReservationVol> lister() {
         return service.lister();

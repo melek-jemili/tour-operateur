@@ -42,6 +42,7 @@ public class ReservationVolService {
         ReservationVol existante = find(reference);
         existante.setNumeroVol(donnees.getNumeroVol());
         existante.setNombreSieges(donnees.getNombreSieges());
+        existante.setDateVol(donnees.getDateVol());
         // Hibernate enregistre les changements a la fin de la transaction.
         return existante;
     }
