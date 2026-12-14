@@ -97,7 +97,8 @@ public class ReservationService {
 
     private void verifierPeriode(LocalDate debut, LocalDate fin) {
         if (!fin.isAfter(debut)) {
-            throw new BadRequestException("End date must be after start date");
+            throw new ClientErrorException(
+            "End date must be after start date", Response.Status.CONFLICT);
         }
     }
 
