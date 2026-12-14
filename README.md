@@ -137,7 +137,6 @@ Format : JSON en entrée et en sortie.
 ## 7. Base de données
  
 - Image : `postgres:16`, conteneur `tour-operateur-postgres`.
-- Utilisateur `tour`, mot de passe `tour`, hôte `localhost`, port `5432`.
 - Les quatre bases (`hotel_db`, `vol_db`, `paiement_db`, `hotel_defaillant_db`) sont créées par `docker/postgres/init.sql`, exécuté uniquement à la première création du volume.
 - Les tables et les séquences sont générées par Hibernate au démarrage de chaque service (`quarkus.hibernate-orm.database.generation=update`).
 - Les données sont conservées dans le volume Docker `pgdata`.
