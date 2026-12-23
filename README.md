@@ -1,6 +1,6 @@
 # tour-operateur
  
-Projet complet : branche `booking` (dossier `booking-service/`).
+Projet complet : branche `booking`
  
 ## Groupe
  
