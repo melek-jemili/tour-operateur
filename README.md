@@ -52,7 +52,7 @@ Projet complet : branche `booking`
  
 | Service | Table | Colonnes | Référence |
 |---|---|---|---|
-| booking | bookings | booking_id, status, hotelId, flightId, dateDebut, dateFin, nombreChambres, nombrePersonnes, typeChambre, nombreSieges, compte, amount, hotelReservationId, flightReservationId, paymentId, failureReason, createdAt, updatedAt, version | BOOK-n |
+| booking | booking_db | booking_id, status, hotelId, flightId, dateDebut, dateFin, nombreChambres, nombrePersonnes, typeChambre, nombreSieges, compte, amount, hotelReservationId, flightReservationId, paymentId, failureReason, createdAt, updatedAt, version | BOOK-n |
 | hotel | hotel_db | hotel_id, reference, chambre, capacity, nombreChambres | HOTEL-n |
 | hotel | reservation_db | id, reference, cle, hotel_id, dateDebut, dateFin, nombreChambres, typeChambre | RES-n |
 | vol | reservation_vol | id, reference, cle, numeroVol, nombreSieges, date_vol | VOL-n |
