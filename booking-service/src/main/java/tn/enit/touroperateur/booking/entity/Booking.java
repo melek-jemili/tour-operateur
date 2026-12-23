@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 
 @Entity
@@ -42,7 +43,15 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     private BookingStatus status = BookingStatus.PENDING;
 
-    // Identifiants renvoyés par les services en aval : nécessaires pour compenser
+    private LocalDate dateDebut;
+    private LocalDate dateFin;
+    private Integer nombreChambres;
+    private Integer nombrePersonnes;
+    private String typeChambre;
+    private Integer nombreSieges;
+    private String compte;
+
+    
     private String hotelReservationId;
     private String flightReservationId;
     private String paymentId;
@@ -53,12 +62,26 @@ public class Booking {
     private Instant createdAt = Instant.now();
     private Instant updatedAt = Instant.now();
 
-    // Verrouillage optimiste
+    
     @Version
     private long version;
 
 
     // Getters and Setters
+    public LocalDate getDateDebut() { return dateDebut; }
+    public void setDateDebut(LocalDate v) { this.dateDebut = v; }
+    public LocalDate getDateFin() { return dateFin; }
+    public void setDateFin(LocalDate v) { this.dateFin = v; }
+    public Integer getNombreChambres() { return nombreChambres; }
+    public void setNombreChambres(Integer v) { this.nombreChambres = v; }
+    public Integer getNombrePersonnes() { return nombrePersonnes; }
+    public void setNombrePersonnes(Integer v) { this.nombrePersonnes = v; }
+    public String getTypeChambre() { return typeChambre; }
+    public void setTypeChambre(String v) { this.typeChambre = v; }
+    public Integer getNombreSieges() { return nombreSieges; }
+    public void setNombreSieges(Integer v) { this.nombreSieges = v; }
+    public String getCompte() { return compte; }
+    public void setCompte(String v) { this.compte = v; }
     public Long getId() { return booking_id; }
     public void setId(Long id) { this.booking_id = id; }
 

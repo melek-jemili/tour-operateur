@@ -6,9 +6,10 @@ import tn.enit.touroperateur.booking.entity.BookingStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Réponse de l'API : volontairement distincte de l'entité (pas de version, pas de détail de schéma). */
+
 public record BookingResponse(
         Long id,
+        String reference,
         BookingStatus status,
         String hotelId,
         String flightId,
@@ -23,6 +24,7 @@ public record BookingResponse(
     public static BookingResponse from(Booking b) {
         return new BookingResponse(
                 b.getId(),
+                "BOOK-" + b.getId(),
                 b.getStatus(),
                 b.getHotelId(),
                 b.getFlightId(),

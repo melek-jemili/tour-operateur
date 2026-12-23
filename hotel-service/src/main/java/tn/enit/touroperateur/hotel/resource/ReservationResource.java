@@ -11,6 +11,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -36,8 +37,8 @@ public class ReservationResource {
 
     @POST
     @Path ("/create")
-    public Response create(@Valid ReservationRequest request, @Context UriInfo uriInfo) {
-        ReservationResponse created = service.create(request);
+    public Response create(@Valid ReservationRequest request, @HeaderParam("Idempotency-Key") String cle, @Context UriInfo uriInfo) {
+        ReservationResponse created = service.create(request, cle);
         URI location = uriInfo.getAbsolutePathBuilder().path(created.reference()).build();
         return Response.created(location).entity(created).build();
     }
@@ -64,6 +65,12 @@ public class ReservationResource {
 
     }   
     
+    @DELETE
+    @Path("/by-key/{cle}")
+    public void cancelByKey(@PathParam("cle") String cle) {
+        service.cancelByKey(cle);
+    }
+
     @DELETE
     @Path("/delete/{reference}")
     public Response delete(@PathParam("reference") String reference) {

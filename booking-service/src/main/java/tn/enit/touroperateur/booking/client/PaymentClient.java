@@ -1,10 +1,11 @@
 package tn.enit.touroperateur.booking.client;
 
-import java.math.BigDecimal;
+import tn.enit.touroperateur.booking.entity.Booking;
 
 public interface PaymentClient {
-    /** Retourne l'identifiant du paiement. */
-    String pay(BigDecimal amount, String idempotencyKey);
+   
+    String pay(Booking b, String key);
 
-    void refund(String paymentId);
+    
+    void cancel(String key);
 }

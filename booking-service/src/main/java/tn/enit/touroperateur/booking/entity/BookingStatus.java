@@ -6,7 +6,7 @@ import java.util.Set;
 public enum BookingStatus {
     PENDING, HOTEL_RESERVED, FLIGHT_RESERVED, PAID, CONFIRMED, COMPENSATING, CANCELLED;
 
-    // Table des transitions autorisées : toute autre transition est refusée.
+    
     private static final Map<BookingStatus, Set<BookingStatus>> ALLOWED = Map.of(
             PENDING, Set.of(HOTEL_RESERVED, COMPENSATING),
             HOTEL_RESERVED, Set.of(FLIGHT_RESERVED, COMPENSATING),

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -41,8 +42,8 @@ public class ReservationVolResource {
     }
 
     @POST
-    public Response creer(@NotNull @Valid ReservationVol reservation, @Context UriInfo uriInfo) {
-        ReservationVol creee = service.create(reservation);
+    public Response creer(@NotNull @Valid ReservationVol reservation, @HeaderParam("Idempotency-Key") String cle, @Context UriInfo uriInfo) {
+        ReservationVol creee = service.create(reservation, cle);
         URI location = uriInfo.getAbsolutePathBuilder().path(creee.getReference()).build();
         return Response.created(location).entity(creee).build();
     }
@@ -52,6 +53,12 @@ public class ReservationVolResource {
     public ReservationVol modifier(@PathParam("reference") String reference,
                                    @NotNull @Valid ReservationVol reservation) {
         return service.update(reference, reservation);
+    }
+
+    @DELETE
+    @Path("/by-key/{cle}")
+    public void cancelByKey(@PathParam("cle") String cle) {
+        service.cancelByKey(cle);
     }
 
     @DELETE

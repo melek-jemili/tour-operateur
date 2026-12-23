@@ -1,7 +1,11 @@
 package tn.enit.touroperateur.booking.client;
 
-public interface FlightClient {
-    String reserve(String flightId, String idempotencyKey);
+import tn.enit.touroperateur.booking.entity.Booking;
 
-    void cancel(String reservationId);
+public interface FlightClient {
+    
+    String reserve(Booking b, String key);
+
+    
+    void cancel(String key);
 }

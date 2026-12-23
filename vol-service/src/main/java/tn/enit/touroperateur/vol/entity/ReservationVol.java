@@ -20,7 +20,7 @@ import jakarta.validation.constraints.Size;
 @Table(name = "reservation_vol")
 public class ReservationVol {
 
-    // Identifiant interne : il n'apparait pas dans le JSON.
+    
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "vol_generator")
     @SequenceGenerator(name = "vol_generator", sequenceName = "vol_seq",
@@ -28,7 +28,7 @@ public class ReservationVol {
     @JsonIgnore
     private Long id;
 
-    // Le client peut lire la reference, mais ne peut pas la choisir.
+    
     @Column(unique = true)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String reference;
@@ -41,9 +41,15 @@ public class ReservationVol {
     @Min(value = 1, message = "Le nombre de sieges doit etre au moins egal a 1")
     private Integer nombreSieges;
 
-    // Date du vol sans heure. Les anciennes reservations peuvent rester sans date.
+    
     @Column(name = "date_vol")
     private LocalDate dateVol;
+
+    @Column(unique = true)
+    @JsonIgnore
+    private String cle;
+
+    public void setCle(String cle) { this.cle = cle; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

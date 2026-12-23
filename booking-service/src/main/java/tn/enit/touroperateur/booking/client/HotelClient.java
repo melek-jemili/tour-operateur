@@ -1,9 +1,11 @@
 package tn.enit.touroperateur.booking.client;
 
-public interface HotelClient {
-    /** Retourne l'identifiant de réservation. idempotencyKey évite les doublons en cas de retry. */
-    String reserve(String hotelId, String idempotencyKey);
+import tn.enit.touroperateur.booking.entity.Booking;
 
-    /** Doit être idempotent : annuler une réservation absente ou déjà annulée ne lève pas d'erreur. */
-    void cancel(String reservationId);
+public interface HotelClient {
+    
+    String reserve(Booking b, String key);
+
+    
+    void cancel(String key);
 }

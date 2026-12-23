@@ -29,7 +29,14 @@ public class ReservationVolService {
     }
 
     @Transactional
-    public ReservationVol create(ReservationVol reservation) {
+    public ReservationVol create(ReservationVol reservation, String cle) {
+        if (cle != null) {
+            ReservationVol deja = repository.find("cle", cle).firstResult();
+            if (deja != null) {
+                return deja;
+            }
+        }
+        reservation.setCle(cle);
         reservation.setId(null);
         reservation.setReference(null);
         repository.persist(reservation);
@@ -43,8 +50,13 @@ public class ReservationVolService {
         existante.setNumeroVol(donnees.getNumeroVol());
         existante.setNombreSieges(donnees.getNombreSieges());
         existante.setDateVol(donnees.getDateVol());
-        // Hibernate enregistre les changements a la fin de la transaction.
+        
         return existante;
+    }
+
+    @Transactional
+    public void cancelByKey(String cle) {
+        repository.delete("cle", cle);
     }
 
     @Transactional

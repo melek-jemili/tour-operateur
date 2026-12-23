@@ -24,15 +24,15 @@ public class BookingResource {
     @Inject
     BookingStore store;
 
-    // Une requête invalide est rejetée avec un 400 par la validation (@Valid).
+    
     @POST
     public Response create(@Valid @NotNull BookingRequest req) {
-        Booking b = saga.start(req.hotelId(), req.flightId(), req.amount());
+        Booking b = saga.start(req);
         BookingResponse body = BookingResponse.from(b);
         return switch (b.getStatus()) {
             case CONFIRMED -> Response.created(URI.create("/bookings/" + b.getId())).entity(body).build();
             case CANCELLED -> Response.status(Response.Status.CONFLICT).entity(body).build();
-            default -> Response.accepted(body).build(); // compensation incomplète : à suivre via GET
+            default -> Response.accepted(body).build(); 
         };
     }
 

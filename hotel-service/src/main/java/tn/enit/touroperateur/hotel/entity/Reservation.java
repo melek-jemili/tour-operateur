@@ -27,6 +27,11 @@ public class Reservation {
     @Column(unique = true)
     private String reference;
 
+    @Column(unique = true)
+    private String cle; // clé d'idempotence
+
+    public void setCle(String cle) { this.cle = cle; }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "hotel_id")
     private Hotel hotel;

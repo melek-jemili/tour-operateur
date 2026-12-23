@@ -30,13 +30,19 @@ public class ReservationService {
     HotelRepository hotelRepository;
 
     @Transactional
-    public ReservationResponse create(ReservationRequest request) {
+    public ReservationResponse create(ReservationRequest request, String cle) {
         verifierPeriode(request.dateDebut(), request.dateFin());
 
         // Verrou sur la catégorie : les réservations concurrentes passent l'une après l'autre
         Hotel hotel = hotelRepository.findByReferenceForUpdate(request.hotelReference());
         if (hotel == null) {
             throw new NotFoundException("Hotel not found : " + request.hotelReference());
+        }
+        if (cle != null) {
+            Reservation deja = reservationRepository.find("cle", cle).firstResult();
+            if (deja != null) {
+                return ReservationResponse.from(deja);
+            }
         }
         if (hotel.getTypeChambre() != request.typeChambre()) {
             throw new BadRequestException(
@@ -47,9 +53,15 @@ public class ReservationService {
         verifierDisponibilite(hotel, request.dateDebut(), request.dateFin(), request.nombreChambres(), null);
 
         Reservation reservation = request.toEntity(hotel);
+        reservation.setCle(cle);
         reservationRepository.persist(reservation);
         reservation.setReference("RES-" + reservation.getId());
         return ReservationResponse.from(reservation);
+    }
+
+    @Transactional
+    public void cancelByKey(String cle) {
+        reservationRepository.delete("cle", cle);
     }
 
     public ReservationResponse find(String reference) {

@@ -1,10 +1,6 @@
 package tn.enit.touroperateur.booking.client;
 
-/**
- * Échec d'un appel à un service en aval.
- * Business  : refus métier (plus de place, carte refusée) -> inutile de réessayer.
- * Technical : panne (timeout, 5xx, circuit ouvert)         -> politique à définir avec Dev 3.
- */
+
 public abstract class RemoteCallException extends RuntimeException {
 
     protected RemoteCallException(String message) {

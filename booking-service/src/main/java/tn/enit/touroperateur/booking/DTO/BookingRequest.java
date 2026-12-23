@@ -1,15 +1,19 @@
 package tn.enit.touroperateur.booking.DTO;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-
+import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
-/** Corps de POST /bookings. */
+
 public record BookingRequest(
-        @NotBlank(message = "Hotel id required") String hotelId,
-        @NotBlank(message = "Flight id required") String flightId,
-        @NotNull(message = "Amount required")
-        @Positive(message = "Amount must be positive") BigDecimal amount) {
+        @NotBlank String hotelId,
+        @NotBlank String flightId,
+        @NotNull @Positive BigDecimal amount,
+        @NotNull @FutureOrPresent LocalDate dateDebut,
+        @NotNull LocalDate dateFin,
+        @NotNull @Min(1) Integer nombreChambres,
+        @NotNull @Min(1) Integer nombrePersonnes,
+        @NotBlank String typeChambre,
+        @NotNull @Min(1) Integer nombreSieges,
+        @NotBlank String compte) {
 }

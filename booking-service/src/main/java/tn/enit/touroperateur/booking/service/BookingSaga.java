@@ -11,16 +11,21 @@ import tn.enit.touroperateur.booking.client.PaymentClient;
 import tn.enit.touroperateur.booking.client.RemoteCallException;
 import tn.enit.touroperateur.booking.entity.Booking;
 
-import java.math.BigDecimal;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.ws.rs.ProcessingException;
+import org.eclipse.microprofile.faulttolerance.exceptions.FaultToleranceException;
+import tn.enit.touroperateur.booking.DTO.BookingRequest;
 
 import static tn.enit.touroperateur.booking.entity.BookingStatus.*;
 
-/** Saga orchestrée : hôtel -> vol -> paiement, avec compensation en ordre inverse. */
+
 @ApplicationScoped
 public class BookingSaga {
 
     private static final Logger LOG = Logger.getLogger(BookingSaga.class);
 
+    @Inject
+    BookingEvents events;
     @Inject
     BookingStore store;
     @Inject
@@ -30,33 +35,34 @@ public class BookingSaga {
     @Inject
     PaymentClient payment;
 
-    public Booking start(String hotelId, String flightId, BigDecimal amount) {
-        Booking b = store.create(hotelId, flightId, amount);
-        return execute(b.getId());
+    public Booking start(BookingRequest req) {
+        Booking b = store.create(req);
+        b = execute(b.getId());
+        events.publish(b);
+        return b;
     }
 
     Booking execute(Long id) {
         Booking b = store.get(id);
         try {
-            String hotelRes = hotel.reserve(b.getHotelId(), key(id, "hotel"));
+            String hotelRes = hotel.reserve(b, key(id, "hotel"));
             store.update(id, HOTEL_RESERVED, x -> x.setHotelReservationId(hotelRes));
 
-            String flightRes = flight.reserve(b.getFlightId(), key(id, "flight"));
+            String flightRes = flight.reserve(b, key(id, "flight"));
             store.update(id, FLIGHT_RESERVED, x -> x.setFlightReservationId(flightRes));
 
-            String payId = payment.pay(b.getAmount(), key(id, "payment"));
+            String payId = payment.pay(b, key(id, "payment"));
             store.update(id, PAID, x -> x.setPaymentId(payId));
 
             return store.update(id, CONFIRMED, x -> { });
-        } catch (RemoteCallException e) {
+        } catch (RemoteCallException | FaultToleranceException | ProcessingException e) {
             LOG.warnf("Booking %d : échec (%s), compensation", id, e.getMessage());
             return compensate(id, e.getMessage());
         }
-        // Toute autre exception (ex. base de données) remonte : le booking reste dans son état
-        // intermédiaire et sera compensé par recover() au prochain démarrage.
+        
     }
 
-    /** Annule, dans l'ordre inverse, ce qui a réussi. Rejouable : les annulations sont idempotentes. */
+    
     Booking compensate(Long id, String reason) {
         Booking b = store.update(id, COMPENSATING, x -> {
             if (x.getFailureReason() == null) {
@@ -64,26 +70,33 @@ public class BookingSaga {
             }
         });
 
+        Long bid = b.getId();
         boolean allDone = true;
-        if (b.getPaymentId() != null) {
-            allDone &= attempt("refund paiement " + b.getPaymentId(), () -> payment.refund(b.getPaymentId()));
-        }
         if (b.getFlightReservationId() != null) {
-            allDone &= attempt("annulation vol " + b.getFlightReservationId(),
-                    () -> flight.cancel(b.getFlightReservationId()));
+            allDone &= attempt("paiement " + bid, () -> payment.cancel(key(bid, "payment")));
         }
         if (b.getHotelReservationId() != null) {
-            allDone &= attempt("annulation hôtel " + b.getHotelReservationId(),
-                    () -> hotel.cancel(b.getHotelReservationId()));
+            allDone &= attempt("vol " + bid, () -> flight.cancel(key(bid, "flight")));
         }
+        allDone &= attempt("hôtel " + bid, () -> hotel.cancel(key(bid, "hotel")));
 
         if (allDone) {
             return store.update(id, CANCELLED, x -> { });
         }
-        return b; // reste COMPENSATING : sera repris par recover()
+        return b; 
     }
 
-    /** Au démarrage : toute saga inachevée est compensée. (Hypothèse : une seule instance du service.) */
+    
+    @Scheduled(every = "30s", delayed = "30s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    void retryCompensations() {
+        for (Booking b : store.findUnfinished()) {
+            if (b.getStatus() == COMPENSATING) {
+                events.publish(compensate(b.getId(), b.getFailureReason()));
+            }
+        }
+    }
+
+    
     void recover(@Observes StartupEvent ev) {
         for (Booking b : store.findUnfinished()) {
             LOG.warnf("Booking %d interrompu en état %s : compensation", b.getId(), b.getStatus());

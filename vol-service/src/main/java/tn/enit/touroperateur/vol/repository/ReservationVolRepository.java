@@ -7,7 +7,7 @@ import tn.enit.touroperateur.vol.entity.ReservationVol;
 @ApplicationScoped
 public class ReservationVolRepository implements PanacheRepository<ReservationVol> {
 
-    // Panache fournit deja listAll, persist et delete.
+    
     public ReservationVol findByReference(String reference) {
         return find("reference", reference).firstResult();
     }
