@@ -1,11 +1,11 @@
 package tn.enit.touroperateur.booking.client;
 
 import io.smallrye.faulttolerance.api.CircuitBreakerName;
-import io.smallrye.faulttolerance.api.ExponentialBackoff;
+
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.ProcessingException;
+
 import org.eclipse.microprofile.faulttolerance.*;
-import org.eclipse.microprofile.faulttolerance.exceptions.TimeoutException;
+
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import tn.enit.touroperateur.booking.entity.Booking;
 

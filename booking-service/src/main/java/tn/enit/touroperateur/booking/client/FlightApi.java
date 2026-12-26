@@ -7,7 +7,7 @@ import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
-import java.math.BigDecimal;
+
 import java.time.LocalDate;
 
 @RegisterRestClient(configKey = "flight-api")
