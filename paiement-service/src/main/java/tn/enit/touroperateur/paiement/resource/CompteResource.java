@@ -6,6 +6,7 @@ import java.util.List;
 
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -18,6 +19,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import tn.enit.touroperateur.paiement.dto.OperationDto;
 import tn.enit.touroperateur.paiement.entity.Compte;
 import tn.enit.touroperateur.paiement.service.CompteService;
 
@@ -40,8 +42,14 @@ public class CompteResource {
         return service.trouver(numero);
     }
 
+    @GET
+    @Path("/{numero}/operations")
+    public List<OperationDto> historique(@PathParam("numero") String numero) {
+        return service.historique(numero).stream().map(OperationDto::de).toList();
+    }
+
     @POST
-    public Response creer(@Valid Compte compte, @Context UriInfo uriInfo) {
+    public Response creer(@Valid @NotNull Compte compte, @Context UriInfo uriInfo) {
         Compte compteCree = service.creer(compte);
         URI location = uriInfo.getAbsolutePathBuilder().path(compteCree.getNumero()).build();
         return Response.created(location).entity(compteCree).build();

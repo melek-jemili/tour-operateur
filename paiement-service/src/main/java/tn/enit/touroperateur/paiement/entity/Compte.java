@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -28,6 +29,7 @@ public class Compte {
 
     @NotNull(message = "Le solde est obligatoire")
     @DecimalMin(value = "0.0", message = "Le solde ne peut pas etre negatif")
+    @Digits(integer = 12, fraction = 2, message = "Le solde doit avoir au plus 2 decimales")
     @Column(nullable = false)
     private BigDecimal solde;
 

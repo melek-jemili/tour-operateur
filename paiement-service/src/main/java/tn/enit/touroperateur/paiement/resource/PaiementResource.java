@@ -1,61 +1,44 @@
 package tn.enit.touroperateur.paiement.resource;
 
 import jakarta.inject.Inject;
-import jakarta.persistence.LockModeType;
-import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
-import jakarta.ws.rs.*;
-import tn.enit.touroperateur.paiement.entity.Compte;
-import tn.enit.touroperateur.paiement.entity.Operation;
-import tn.enit.touroperateur.paiement.repository.CompteRepository;
-import java.math.BigDecimal;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import tn.enit.touroperateur.paiement.dto.OperationDto;
+import tn.enit.touroperateur.paiement.dto.PaiementRequest;
+import tn.enit.touroperateur.paiement.service.PaiementService;
 
 @Path("/paiements")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
 public class PaiementResource {
-    @Inject
-    CompteRepository comptes;
 
-    public record Req(@NotBlank String compte, @NotNull @Positive BigDecimal montant) {}
+    @Inject
+    PaiementService service;
+
+    @GET
+    @Path("/{cle}")
+    public OperationDto afficher(@PathParam("cle") String cle) {
+        return OperationDto.de(service.trouver(cle));
+    }
 
     @POST
-    @Transactional
-    public void payer(@HeaderParam("Idempotency-Key") @NotBlank String cle, @Valid @NotNull Req req) {
-        Compte c = verrouiller(req.compte());
-        Operation op = Operation.findById(cle);
-        if (op != null) {
-            if (op.annulee) throw new ClientErrorException("Paiement annulé", 409);
-            return; // déjà débité
-        }
-        if (c.getSolde().compareTo(req.montant()) < 0) throw new ClientErrorException("Solde insuffisant", 409);
-        c.setSolde(c.getSolde().subtract(req.montant()));
-        op = new Operation();
-        op.cle = cle;
-        op.compte = req.compte();
-        op.montant = req.montant();
-        op.persist();
+    public void payer(@HeaderParam("Idempotency-Key") @NotBlank String cle, @Valid @NotNull PaiementRequest req) {
+        service.payer(cle, req);
     }
 
     @DELETE
     @Path("/{cle}")
-    @Transactional
     public void annuler(@PathParam("cle") String cle) {
-        Operation op = Operation.findById(cle);
-        if (op == null) { 
-            op = new Operation();
-            op.cle = cle;
-            op.annulee = true;
-            op.persist();
-        } else if (!op.annulee) {
-            Compte c = verrouiller(op.compte);
-            c.setSolde(c.getSolde().add(op.montant));
-            op.annulee = true;
-        }
-    }
-
-    private Compte verrouiller(String numero) {
-        Compte c = comptes.find("numero", numero).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult();
-        if (c == null) throw new NotFoundException("Compte introuvable");
-        return c;
+        service.annuler(cle);
     }
 }
